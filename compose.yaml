@@ -1,0 +1,75 @@
+services:
+  reporadar-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    image: reporadar-ui:local
+    environment:
+      REPORADAR_DB_PATH: /data/graph.rl
+      REPORADAR_LLM_PROVIDER: ${REPORADAR_LLM_PROVIDER:-deterministic}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      REPORADAR_API_KEY: ${REPORADAR_API_KEY:-}
+      REPORADAR_MODEL: ${REPORADAR_MODEL:-}
+      REPORADAR_OPENAI_MODEL: ${REPORADAR_OPENAI_MODEL:-}
+      REPORADAR_GEMINI_MODEL: ${REPORADAR_GEMINI_MODEL:-}
+      REPORADAR_COMPATIBLE_MODEL: ${REPORADAR_COMPATIBLE_MODEL:-}
+      REPORADAR_BASE_URL: ${REPORADAR_BASE_URL:-}
+    ports:
+      - "${REPORADAR_UI_BIND_ADDRESS:-127.0.0.1}:${REPORADAR_UI_PORT:-8501}:8501"
+    volumes:
+      - reporadar-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=2g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  reporadar-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: reporadar-mcp:local
+    environment:
+      REPORADAR_DB_PATH: /data/graph.rl
+      REPORADAR_MCP_OAUTH_ISSUER_URL: ${REPORADAR_MCP_OAUTH_ISSUER_URL:-}
+      REPORADAR_MCP_OAUTH_RESOURCE_URL: ${REPORADAR_MCP_OAUTH_RESOURCE_URL:-}
+      REPORADAR_MCP_OAUTH_INTROSPECTION_URL: ${REPORADAR_MCP_OAUTH_INTROSPECTION_URL:-}
+      REPORADAR_MCP_OAUTH_CLIENT_ID: ${REPORADAR_MCP_OAUTH_CLIENT_ID:-}
+      REPORADAR_MCP_OAUTH_CLIENT_SECRET: ${REPORADAR_MCP_OAUTH_CLIENT_SECRET:-}
+      REPORADAR_MCP_OAUTH_CLIENT_AUTH_METHOD: ${REPORADAR_MCP_OAUTH_CLIENT_AUTH_METHOD:-client_secret_basic}
+      REPORADAR_MCP_ALLOWED_HOSTS: ${REPORADAR_MCP_ALLOWED_HOSTS:-}
+      REPORADAR_MCP_ALLOWED_ORIGINS: ${REPORADAR_MCP_ALLOWED_ORIGINS:-}
+      REPORADAR_TRUSTED_PROXY_IPS: ${REPORADAR_TRUSTED_PROXY_IPS:-127.0.0.1}
+    ports:
+      # Bind locally; put a TLS reverse proxy in front for public access.
+      - "${REPORADAR_MCP_BIND_ADDRESS:-127.0.0.1}:${REPORADAR_MCP_PORT:-8765}:8765"
+    volumes:
+      - reporadar-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  reporadar-data:
